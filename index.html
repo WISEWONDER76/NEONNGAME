@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Shape Dodger - WISEROBOTICS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;700&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #0a0a0c;
+            font-family: 'Inter', sans-serif;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+        }
+        .font-brand {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            pointer-events: none;
+            color: white;
+            text-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        .company-logo {
+            background: linear-gradient(90deg, #00f2ff, #7000ff, #ff007a);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 900;
+            letter-spacing: 2px;
+            filter: drop-shadow(0 0 8px rgba(112, 0, 255, 0.4));
+            animation: logo-glitch 4s infinite linear alternate-reverse;
+        }
+
+        /* Large Brand Motion Effect */
+        .big-brand-motion {
+            font-size: 5rem;
+            font-weight: 900;
+            letter-spacing: 0.5em;
+            opacity: 0.15;
+            position: absolute;
+            white-space: nowrap;
+            animation: breathe 8s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+            text-transform: uppercase;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.1; letter-spacing: 0.4em; }
+            50% { transform: scale(1.1); opacity: 0.25; letter-spacing: 0.6em; }
+        }
+
+        @keyframes logo-glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-1px, 1px); }
+            40% { transform: translate(-1px, -1px); }
+            60% { transform: translate(1px, 1px); }
+            80% { transform: translate(1px, -1px); }
+            100% { transform: translate(0); }
+        }
+
+        .medal-popup {
+            animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes pop {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .glow-button {
+            box-shadow: 0 0 20px rgba(112, 0, 255, 0.4);
+            transition: all 0.3s ease;
+        }
+        .glow-button:hover {
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.6);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ui-overlay space-y-1">
+        <div class="company-logo font-brand text-xs mb-2">WISEROBOTICS SYSTEMS</div>
+        <div class="text-2xl font-bold tracking-wider text-cyan-400">SCORE: <span id="scoreText">0</span></div>
+        <div class="text-lg font-medium text-purple-400">LEVEL: <span id="levelText">1</span></div>
+        <div class="text-sm text-gray-400">PROGRESS: <span id="progressText">0/5</span></div>
+        <div id="medalContainer" class="flex gap-2 mt-4"></div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black/85 backdrop-blur-md z-50 text-white text-center">
+        <div class="company-logo font-brand text-xl mb-8">WISEROBOTICS</div>
+        <h1 class="text-6xl font-black mb-2 text-red-500 tracking-tighter">MISSION FAILED</h1>
+        <p id="finalScore" class="text-2xl mb-6 opacity-80">Final Score: 0</p>
+        <div id="medalEarned" class="text-3xl mb-10 font-bold tracking-widest"></div>
+        <button onclick="resetGame()" class="glow-button px-10 py-4 bg-purple-600 rounded-full font-bold text-lg">RE-INITIALIZE</button>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="startScreen" class="absolute inset-0 flex flex-col items-center justify-center bg-[#050507] z-50 text-white text-center p-6 overflow-hidden">
+        
+        <!-- Large Background Brand Effect -->
+        <div class="big-brand-motion font-brand company-logo">WISEROBOTICS</div>
+
+        <div class="relative z-10 flex flex-col items-center">
+            <div class="mb-2">
+                <span class="company-logo font-brand text-2xl tracking-[0.3em]">WISEROBOTICS</span>
+            </div>
+            <div class="h-px w-64 bg-gradient-to-r from-transparent via-purple-500 to-transparent mb-8"></div>
+            
+            <h1 class="text-7xl md:text-8xl font-black mb-4 font-brand italic">
+                <span class="text-white">NEON</span><span class="text-cyan-400">DODGER</span>
+            </h1>
+
+            <div class="text-cyan-400 font-bold mb-8 tracking-[0.2em] animate-pulse">SYSTEMS READY</div>
+            
+            <div class="grid grid-cols-5 gap-6 mb-8">
+                <div class="flex flex-col items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-orange-700 shadow-[0_0_15px_#c2410c]"></div>
+                    <span class="text-[10px] text-gray-500 font-bold text-xs">BRONZE</span>
+                </div>
+                <div class="flex flex-col items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-gray-400 shadow-[0_0_15px_#9ca3af]"></div>
+                    <span class="text-[10px] text-gray-500 font-bold text-xs">SILVER</span>
+                </div>
+                <div class="flex flex-col items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-yellow-400 shadow-[0_0_15px_#facc15]"></div>
+                    <span class="text-[10px] text-gray-500 font-bold text-xs">GOLD</span>
+                </div>
+                <div class="flex flex-col items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-blue-300 shadow-[0_0_15px_#93c5fd]"></div>
+                    <span class="text-[10px] text-gray-500 font-bold text-xs">PLATINUM</span>
+                </div>
+                <div class="flex flex-col items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-white shadow-[0_0_20px_#fff]"></div>
+                    <span class="text-[10px] text-gray-500 font-bold text-xs">DIAMOND</span>
+                </div>
+            </div>
+            
+            <button onclick="startGame()" class="glow-button px-14 py-5 bg-cyan-600 rounded-full font-black text-xl tracking-tighter mb-4">START SIMULATION</button>
+            
+            <div class="text-[10px] text-gray-600 font-brand tracking-widest uppercase mt-4">
+                Property of Wiserobotics Corp &copy; 2024
+            </div>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        // --- AUDIO ENGINE ---
+        const AudioEngine = (() => {
+            let audioCtx = null;
+            let musicLoopId = null;
+            let nextNoteTime = 0;
+            let currentStep = 0;
+            const tempo = 120;
+            const secondsPerStep = 60 / tempo / 2;
+
+            // CONFIG: Point these to your GitHub hosted assets
+            const AUDIO_CONFIG = {
+                bgm: 'music.mp4',      // Path relative to your index.html on GitHub
+                gameOver: 'gameover.mp3' 
+            };
+
+            const audioElements = {
+                bgm: null,
+                gameOver: null
+            };
+
+            function init() {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+
+                if (!audioElements.bgm) {
+                    audioElements.bgm = new Audio(AUDIO_CONFIG.bgm);
+                    audioElements.bgm.loop = true;
+                }
+
+                if (!audioElements.gameOver) {
+                    audioElements.gameOver = new Audio(AUDIO_CONFIG.gameOver);
+                }
+            }
+
+            function stopAllAssets() {
+                Object.values(audioElements).forEach(el => {
+                    if (el) {
+                        el.pause();
+                        el.currentTime = 0;
+                    }
+                });
+            }
+
+            function playAsset(key) {
+                if (audioElements[key]) {
+                    stopAllAssets();
+                    audioElements[key].play().catch((e) => {
+                        console.warn(`Audio asset "${key}" not found or blocked. Falling back to synth.`, e);
+                    });
+                    return true;
+                }
+                return false;
+            }
+
+            function playTone(freq, type, duration, volume, slideTo = null, startTime = null) {
+                if (!audioCtx) return;
+                const time = startTime || audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, time);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(slideTo, time + duration);
+                }
+                
+                gain.gain.setValueAtTime(volume, time);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(time);
+                osc.stop(time + duration);
+            }
+
+            function scheduler() {
+                while (nextNoteTime < audioCtx.currentTime + 0.1) {
+                    playSequenceStep(nextNoteTime);
+                    nextNoteTime += secondsPerStep;
+                }
+                musicLoopId = requestAnimationFrame(scheduler);
+            }
+
+            function playSequenceStep(time) {
+                // Synth fallback sequence
+                if (currentStep % 4 === 0) playTone(55, 'triangle', 0.3, 0.08, 40, time);
+                const scale = [220, 261.63, 293.66, 329.63, 392.00];
+                if (Math.random() > 0.6) {
+                    const freq = scale[Math.floor(Math.random() * scale.length)];
+                    playTone(freq, 'square', 0.1, 0.03, null, time);
+                }
+                currentStep = (currentStep + 1) % 16;
+            }
+
+            return {
+                init,
+                startMusic: () => {
+                    stopAllAssets();
+                    // Attempt to play hosted MP3
+                    playAsset('bgm');
+                    
+                    // Always run synth scheduler as a layered effect or backup
+                    if (musicLoopId) return;
+                    nextNoteTime = audioCtx.currentTime;
+                    currentStep = 0;
+                    scheduler();
+                },
+                stopMusic: () => {
+                    stopAllAssets();
+                    cancelAnimationFrame(musicLoopId);
+                    musicLoopId = null;
+                },
+                playStart: () => {
+                    playTone(220, 'square', 0.4, 0.1, 880);
+                },
+                playLevelUp: () => {
+                    playTone(440, 'triangle', 0.5, 0.15, 880);
+                    setTimeout(() => playTone(554, 'triangle', 0.5, 0.15, 1108), 100);
+                },
+                playMedal: () => {
+                    [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+                        setTimeout(() => playTone(f, 'sine', 0.6, 0.1, f * 1.2), i * 150);
+                    });
+                },
+                playGameOver: () => {
+                    cancelAnimationFrame(musicLoopId);
+                    musicLoopId = null;
+                    if (!playAsset('gameOver')) {
+                        playTone(110, 'sawtooth', 0.8, 0.2, 20);
+                    }
+                }
+            };
+        })();
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('scoreText');
+        const levelEl = document.getElementById('levelText');
+        const progressEl = document.getElementById('progressText');
+        const medalContainer = document.getElementById('medalContainer');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const startScreen = document.getElementById('startScreen');
+
+        let animationId;
+        let score = 0;
+        let level = 1;
+        let roundsInCurrentLevel = 0;
+        let gameActive = false;
+        let enemies = [];
+        let particles = [];
+        let player = { x: 0, y: 0, radius: 15, targetX: 0, targetY: 0 };
+        
+        const MEDALS = [
+            { name: 'BRONZE', color: '#c2410c', glow: '#ea580c', level: 1 },
+            { name: 'SILVER', color: '#9ca3af', glow: '#f3f4f6', level: 2 },
+            { name: 'GOLD', color: '#facc15', glow: '#fef08a', level: 3 },
+            { name: 'PLATINUM', color: '#93c5fd', glow: '#dbeafe', level: 4 },
+            { name: 'DIAMOND', color: '#ffffff', glow: '#ffffff', level: 5 }
+        ];
+
+        let ownedMedals = [];
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            if (!gameActive) {
+                player.x = canvas.width / 2;
+                player.y = canvas.height / 2;
+                player.targetX = player.x;
+                player.targetY = player.y;
+            }
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        const handleMove = (e) => {
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            player.targetX = clientX;
+            player.targetY = clientY;
+        };
+
+        window.addEventListener('mousemove', handleMove);
+        window.addEventListener('touchmove', handleMove);
+
+        class Enemy {
+            constructor() {
+                this.radius = 8 + Math.random() * 18;
+                this.x = Math.random() * canvas.width;
+                this.y = -50;
+                const speedBase = 4 + (level * 1.2);
+                this.speedY = speedBase + Math.random() * 2;
+                this.speedX = (Math.random() - 0.5) * (level * 0.4);
+                this.hue = (Math.random() * 40) + (level % 2 === 0 ? 180 : 280); 
+            }
+
+            update() {
+                this.y += this.speedY;
+                this.x += this.speedX;
+                
+                if (this.x < -50) this.x = canvas.width + 50;
+                if (this.x > canvas.width + 50) this.x = -50;
+
+                const dx = this.x - player.x;
+                const dy = this.y - player.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < this.radius + player.radius) {
+                    endGame();
+                }
+
+                return this.y < canvas.height + 100;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${this.hue}, 80%, 50%, 0.8)`;
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = `hsla(${this.hue}, 80%, 50%, 1)`;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.vx = (Math.random() - 0.5) * 12;
+                this.vy = (Math.random() - 0.5) * 12;
+                this.life = 1;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= 0.03;
+                return this.life > 0;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, 3, 3);
+                ctx.restore();
+            }
+        }
+
+        function createMedalElement(medal) {
+            const div = document.createElement('div');
+            div.className = "medal-popup w-10 h-10 rounded-full border-2 border-white/30 flex items-center justify-center";
+            div.style.backgroundColor = medal.color;
+            div.style.boxShadow = `0 0 15px ${medal.glow}`;
+            div.innerHTML = `<span style="font-size: 8px; font-weight: 900; color: black;">${medal.name[0]}</span>`;
+            return div;
+        }
+
+        function updateMedals() {
+            const currentMedalIdx = Math.min(level - 1, MEDALS.length - 1);
+            const medal = MEDALS[currentMedalIdx];
+            
+            if (!ownedMedals.includes(medal.name)) {
+                ownedMedals.push(medal.name);
+                medalContainer.appendChild(createMedalElement(medal));
+                AudioEngine.playMedal();
+            }
+        }
+
+        function updateLevel() {
+            roundsInCurrentLevel++;
+            if (roundsInCurrentLevel >= 5) {
+                level++;
+                roundsInCurrentLevel = 0;
+                updateMedals();
+                AudioEngine.playLevelUp();
+                createExplosion(player.x, player.y, '#00f2ff');
+            }
+            levelEl.innerText = level;
+            progressEl.innerText = `${roundsInCurrentLevel}/5`;
+        }
+
+        function createExplosion(x, y, color) {
+            for (let i = 0; i < 25; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        function animate() {
+            if (!gameActive) return;
+
+            ctx.fillStyle = 'rgba(5, 5, 7, 0.25)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            player.x += (player.targetX - player.x) * 0.18;
+            player.y += (player.targetY - player.y) * 0.18;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#00f2ff';
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = '#00f2ff';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius * 0.5, 0, Math.PI * 2);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+            ctx.restore();
+
+            enemies = enemies.filter(enemy => {
+                const onScreen = enemy.update();
+                if (!onScreen) {
+                    score += 10;
+                    scoreEl.innerText = score;
+                    if (score % 500 === 0) updateLevel();
+                }
+                enemy.draw();
+                return onScreen;
+            });
+
+            particles = particles.filter(p => {
+                const alive = p.update();
+                p.draw();
+                return alive;
+            });
+
+            if (Math.random() < 0.05 + (level * 0.02)) {
+                enemies.push(new Enemy());
+            }
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        function startGame() {
+            AudioEngine.init();
+            AudioEngine.playStart();
+            AudioEngine.startMusic();
+            startScreen.classList.add('hidden');
+            gameActive = true;
+            resetGame();
+        }
+
+        function endGame() {
+            gameActive = false;
+            cancelAnimationFrame(animationId);
+            AudioEngine.playGameOver();
+            createExplosion(player.x, player.y, '#ff007a');
+            setTimeout(() => {
+                gameOverScreen.classList.remove('hidden');
+                document.getElementById('finalScore').innerText = `Simulation Score: ${score}`;
+                const medal = MEDALS[Math.min(level - 1, MEDALS.length - 1)];
+                const medalDisplay = document.getElementById('medalEarned');
+                medalDisplay.innerText = `${medal.name} CLEARANCE`;
+                medalDisplay.style.color = medal.color;
+            }, 500);
+        }
+
+        function resetGame() {
+            AudioEngine.init();
+            AudioEngine.startMusic();
+            score = 0;
+            level = 1;
+            roundsInCurrentLevel = 0;
+            enemies = [];
+            particles = [];
+            ownedMedals = [];
+            medalContainer.innerHTML = '';
+            
+            scoreEl.innerText = '0';
+            levelEl.innerText = '1';
+            progressEl.innerText = '0/5';
+            
+            gameOverScreen.classList.add('hidden');
+            gameActive = true;
+            
+            updateMedals();
+            animate();
+        }
+
+    </script>
+</body>
+</html>
